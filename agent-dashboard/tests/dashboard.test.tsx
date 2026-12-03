@@ -17,11 +17,12 @@ const PANE = {
 test('the dashboard counts a tool call and draws it', async ($, on) => {
   // Each hook here stands for the engine beneath the mod.
   on('command.register', () => ({ value: { command: 'dash' } }))
+  on('tool.register', () => ({ value: { tool: 'notes_read' } }))
   on('store.get', () => ({ value: undefined }))
   on('agent.list', () => ({ value: [] }))
-  on('session.usage', () => ({ value: { cost: { usd: 1.5 } } }))
+  on('session.usage', () => ({ value: { cost: { usd: 1.5 } } as never }))
   on('session.model', () => ({ value: 'test-model' }))
-  on('clock.every', () => ({ value: { cancel() {} } }))
+  on('clock.every', () => ({ value: undefined }))
   on('ui.open', () => ({ value: { isPlaced: true } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('tool.call', () => ({ result: {} }))

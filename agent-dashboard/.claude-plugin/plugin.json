@@ -1,1 +1,1 @@
-{ "name": "agent-dashboard", "version": "0.1.0", "description": "A dashboard pane: running agents, session stats, and a notes second brain kept across sessions", "types": "./types/index.d.ts" }
+{ "name": "agent-dashboard", "version": "0.2.0", "description": "A dashboard pane: running agents, session stats, and a notes second brain kept across sessions, which Claude can read", "types": "./types/index.d.ts" }

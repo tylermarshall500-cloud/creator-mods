@@ -1,5 +1,5 @@
 import { atom, read, update } from 'claude-code'
-import type { Register } from 'claude-code'
+import type { EngineInterface, Register } from 'claude-code'
 
 import type { AgentRow, Note, SessionStats } from '../types'
 
@@ -20,17 +20,39 @@ const stats = atom(
 
 const FILE_TOOLS = new Set(['Edit', 'Write', 'NotebookEdit'])
 
+// The notes as the store holds them now. The store is shared by every session on this computer.
+async function loadNotes($: EngineInterface): Promise<Note[]> {
+  const saved = (await $.store.get(NOTES_KEY)) as Note[] | undefined
+  return Array.isArray(saved) ? saved : []
+}
+
+// Newest first, at most the latest 20 notes.
+function formatNotes(list: Note[]): string {
+  if (list.length === 0) return 'No notes yet. Add one with /note <your idea>.'
+  const shown = list.slice(-20).reverse()
+  const head = `${list.length} note(s), newest first${list.length > shown.length ? ' (latest 20 shown)' : ''}:`
+  return [head, ...shown.map(x => `- ${new Date(x.at).toISOString().slice(0, 10)}  ${x.text}`)].join('\n')
+}
+
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({ name: 'dash', description: 'Open the dashboard pane' })
     await $.command.register({
       name: 'note',
-      description: 'Save a note to your dashboard: /note <text>  (/note clear empties it)',
+      description: 'Save a note: /note <idea>. With no text, lists your notes. /note clear empties them.',
+    })
+    await $.tool.register({
+      name: 'notes_read',
+      description:
+        "Read the user's saved notes for their YouTube channel: video ideas, hooks, titles and lessons they jotted down with /note. Read-only.",
+      inputSchema: { type: 'object', properties: {} },
+      isDeferred: false,
+      isReadOnly: true,
     })
 
     // Notes live in the store, so they carry across sessions.
-    const saved = (await $.store.get(NOTES_KEY)) as Note[] | undefined
-    if (Array.isArray(saved)) await update($, notes, () => saved)
+    const saved = await loadNotes($)
+    await update($, notes, () => saved)
 
     const refresh = async () => {
       const list = await $.agent.list()
@@ -40,6 +62,10 @@ export const register: Register = on => {
       const usage = await $.session.usage()
       const model = await $.session.model()
       await update($, stats, s => ({ ...s, model, costUsd: usage.cost?.usd ?? s.costUsd }), { lasts: 'transcript' })
+
+      // Pick up notes saved from another session on this computer.
+      const fresh = await loadNotes($)
+      if (JSON.stringify(fresh) !== JSON.stringify(await read($, notes))) await update($, notes, () => fresh)
     }
     await refresh()
     $.clock.every(3000, () => void refresh())
@@ -55,7 +81,7 @@ export const register: Register = on => {
     // The app showing this session did not draw the panel: show it as text instead.
     const surfaces = await $.session.surfaces()
     const a = await read($, agents)
-    const n = await read($, notes)
+    const n = await loadNotes($)
     const s = await read($, stats)
     const lines = [
       'DASHBOARD',
@@ -79,14 +105,19 @@ export const register: Register = on => {
 
   on('command.run', { command: 'note' }, async ($, e) => {
     const text = e.args.trim()
-    if (text === '') return { text: 'Usage: /note <text>' }
+    if (text === '') return { text: formatNotes(await loadNotes($)) }
     const now = await $.clock.now()
-    const list = text === 'clear' ? [] : [...(await read($, notes)), { text, at: now }].slice(-100)
-    await update($, notes, () => list)
+    const list = text === 'clear' ? [] : [...(await loadNotes($)), { text, at: now }].slice(-100)
     await $.store.set(NOTES_KEY, list)
+    await update($, notes, () => list)
 
     return { text: text === 'clear' ? 'Notes cleared.' : 'Note saved to your dashboard.' }
   })
+
+  // Lets Claude read the notes in any session on this computer.
+  on('tool.run', { tool: /^mcp__agent-dashboard__notes_read$/ }, async $ => ({
+    result: formatNotes(await loadNotes($)),
+  }))
 
   on('prompt.submit', async ($, e, next) => {
     // The person's own messages: typed in a terminal, or sent from the desktop/phone app.
