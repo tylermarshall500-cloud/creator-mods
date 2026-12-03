@@ -1,0 +1,1 @@
+{ "name": "session-relay", "version": "0.1.0", "description": "Lets Claude sessions on the same machine message each other and hand off work (plan in one, build in another)", "types": "./types/index.d.ts" }

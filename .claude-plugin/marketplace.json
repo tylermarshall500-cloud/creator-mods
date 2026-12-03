@@ -1,0 +1,21 @@
+{
+  "name": "creator-mods",
+  "owner": { "name": "tylermarshall500-cloud" },
+  "plugins": [
+    {
+      "name": "agent-dashboard",
+      "source": "./agent-dashboard",
+      "description": "A dashboard pane: running agents, session stats, and a notes second brain kept across sessions"
+    },
+    {
+      "name": "model-router",
+      "source": "./model-router",
+      "description": "Sends simple requests to the cheaper Haiku model automatically and keeps hard ones on your main model"
+    },
+    {
+      "name": "session-relay",
+      "source": "./session-relay",
+      "description": "Lets Claude sessions on the same computer message each other and hand off work"
+    }
+  ]
+}

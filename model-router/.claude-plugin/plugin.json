@@ -1,0 +1,1 @@
+{ "name": "model-router", "version": "0.1.0", "description": "Sends simple requests to the cheaper Haiku model automatically and keeps hard ones on your main model", "types": "./types/index.d.ts" }
